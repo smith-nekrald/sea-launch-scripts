@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+
+from typing import Dict
+from typing import Any
+from typing import Optional
+from typing import TextIO
+
+import argparse
+import json
+import os
+from copy import deepcopy
+
+from collections import OrderedDict
+
+
+def parse_arguments() -> argparse.Namespace:
+    description: str = "Supplies test datasets with configurations."
+    parser: argparse.ArgumentParser = argparse.ArgumentParser(description)
+    parser.add_argument("--datadir", default="../experiment/datasets/",
+            help='Root directory with already generated test datasets.')
+    parser.add_argument("--config-base", default="../system/src/conf/example-config.json",
+            help='Path to the pre-filled config to modify.')
+    args: argparse.Namespace = parser.parse_args()
+    return args
+
+
+def extract_port_vessel_counts(dir_name: str):
+    description = dir_name.split("_")
+    port_count = None
+    vessel_count = None
+
+    for idx, item in enumerate(description):
+        if item == "ports":
+            port_count = int(description[idx + 1])
+        if item == "vessels":
+            vessel_count = int(description[idx + 1])
+    return port_count, vessel_count
+
+
+def perform_common_configuration(
+        initial_config: Dict[str, Any], dir_name: str, direct_path: str) -> Dict[str, Any]:
+    config_copy = deepcopy(initial_config)
+    backends_config = config_copy["backends_config"];
+
+    ipopt_backend = backends_config["ipopt_backend_config"]
+    lr_backend = backends_config["lr_backend_config"]
+
+    # Those two approaches are relevant for small scale only,
+    # and therefore not considered in the experiments.
+    del backends_config["benders_backend_config"];
+    del backends_config["det_cut_plane_backend_config"];
+
+    ipopt_backend["path_prefix"] = "ipopt/"
+
+    launch_config = config_copy["launch_config"]
+    launch_config["dataset_path"] = os.path.abspath(direct_path)
+    launch_config["long_output_file"] = "long_output_file.txt"
+    launch_config["short_output_file"] = "short_output_file.txt"
+    launch_config["dump_folder"] = "dumpfolder"
+
+    spot_set = launch_config["spot_strategies"]
+    long_set = launch_config["allotment_strategies"]
+
+    port_count, vessel_count = extract_port_vessel_counts(dir_name)
+
+    linear_demand = ("linear" in dir_name)
+    exponential_demand = ("exponential" in dir_name)
+    data_type = ("maersk" in dir_name)
+    is_fast = ("fast" in dir_name)
+    is_simple = ("simple" in dir_name)
+
+    # Selecting set of tests according to dataset size.
+
+    strategy_config = config_copy["strategy_config"]
+    spot_strategy = strategy_config["spot_strategy_config"]
+    del spot_strategy['hybrid_strategy_config']
+    allotment_strategy = strategy_config["allotment_strategy_config"]
+    del allotment_strategy["benders_strategy_config"]
+    del allotment_strategy["det_cut_plane_strategy_config"]
+
+    # Recommended by default at HSL website.
+    ipopt_backend["solver_type"] = "ma97"
+
+    # Part of the operations are performed on disk.
+    if port_count + vessel_count >= 20:
+        ipopt_backend["solver_type"] = "ma86"
+
+    # All operations are performed on disk.
+    if port_count > 20 or vessel_count > 20:
+        ipopt_backend["solver_type"] = "ma77"
+        spot_strategy["lr_strategy_config"]["do_hard_update"] = False
+
+    # Additional simplifications for artificial tests.
+    if ('artificial' in dir_name) or ('maersk' in dir_name):
+        if 'linear' in dir_name:
+            lr_backend["max_capacity_cost"] = 5e6
+
+    launch_config["allotment_strategies"] = ["ipopt"]
+    launch_config["spot_strategies"] = ["ipopt", "lr"]
+
+    return config_copy
+
+
+def configure_for_debug(config_copy: Dict[str, Any]) -> None:
+    config_copy["logging_config"]["path_to_config"] = "log4cpp.properties.debug"
+    launch_config = config_copy["launch_config"]
+    launch_config["launch_mode"] = "debug"
+    launch_config["market_dataset_limit"] = 1
+
+    strategy_config = config_copy["strategy_config"]
+    spot_strategy = strategy_config["spot_strategy_config"]
+    spot_strategy["lr_strategy_config"]["do_hard_update"] = False
+
+
+def configure_for_release(config_copy: Dict[str, Any], dir_name: str) -> None:
+    strategy_config = config_copy["strategy_config"]
+    spot_config = strategy_config["spot_strategy_config"]
+    lr_strategy_config = spot_config['lr_strategy_config']
+    lr_strategy_config["do_hard_update"] = True
+
+    launch_config = config_copy["launch_config"]
+    ipopt_backend = config_copy["backends_config"]["ipopt_backend_config"]
+    lr_backend = config_copy["backends_config"]["lr_backend_config"]
+
+    config_copy["logging_config"][ "path_to_config"] = "log4cpp.properties.opt"
+
+    launch_config["launch_mode"] = "opt"
+    launch_config["market_dataset_limit"] = 50
+
+    ipopt_backend["file_print_level"] = 5
+    ipopt_backend["print_level"] = 0
+    lr_backend["clp_log_level"] = 0
+
+    lr_backend["optimization_algo"] = "gm"
+    lr_backend["init_strategy"] = "uniform"
+    lr_backend["gm_params"]["algo_inside"] = "ufgm"
+    lr_backend["max_subgradient_iterations"] = 501
+
+    port_count, vessel_count = extract_port_vessel_counts(dir_name)
+
+    if "maersk" in dir_name:
+        if vessel_count <= 3:
+            launch_config["market_dataset_limit"] = 25
+            spot_config["update_interval"] = 35
+            lr_strategy_config["soft_update_interval"] = 7
+            ipopt_backend["print_level"] = 2
+        elif vessel_count == 4:
+            launch_config["market_dataset_limit"] = 12
+            spot_config["update_interval"] = 70
+            lr_strategy_config["soft_update_interval"] = 7
+            ipopt_backend["print_level"] = 3
+        elif vessel_count >= 5:
+            launch_config["market_dataset_limit"] = 1
+            spot_config["update_interval"] = 182
+            lr_strategy_config["soft_update_interval"] = 7
+            ipopt_backend["print_level"] = 5
+
+    if "20_vessels_36" in dir_name:
+        launch_config["market_dataset_limit"] = 1
+        spot_config["update_interval"] = 182
+        ipopt_backend["print_level"] = 5
+
+
+def main(args: argparse.Namespace) -> None:
+    file_json: TextIO
+    with open(args.config_base, "r") as file_json:
+        # noinspection PyTypeChecker
+        initial_config: Dict[str, Any] = json.load(file_json, object_pairs_hook=OrderedDict)
+
+    dir_name: str
+    for dir_name in os.listdir(args.datadir):
+        direct_path: str = os.path.join(args.datadir, dir_name)
+        if os.path.isdir(direct_path):
+            config_base: Dict[str, Any] = perform_common_configuration(
+                    initial_config, dir_name, direct_path)
+            config_memo: Dict[str, Any] = deepcopy(config_base)
+            configure_for_debug(config_base)
+            with open(os.path.join(direct_path, "algo_config_debug.json"), "w") as fdump:
+                json.dump(config_base, fdump, indent=4)
+
+            config_base = config_memo
+            configure_for_release(config_base, dir_name)
+            with open(os.path.join(direct_path,"algo_config.json"), "w") as fdump:
+                json.dump(config_base, fdump, indent=4)
+
+
+if __name__ == '__main__':
+    args: argparse.Namespace = parse_arguments()
+    main(args)
+
