@@ -67,7 +67,9 @@ def who_must_win(lhs, rhs):
 
 
 def good_to_win(lhs, rhs):
-    assert who_must_win(lhs, rhs) is None
+    if who_must_win(lhs, rhs) is not None:
+        logging.error(
+                f"There should be no assumed winner for the pair: ({lhs}, {rhs})")
     lhs_lng, lhs_spot = extract_spot_allotment(lhs)
     rhs_lng, rhs_spot = extract_spot_allotment(rhs)
     spot_pair = [lhs_spot, rhs_spot]

@@ -145,9 +145,9 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str) -> None:
 
     if "maersk" in dir_name:
         if vessel_count <= 4:
-            launch_config["market_dataset_limit"] = 4
-            spot_config["update_interval"] = 35
-            lr_strategy_config["soft_update_interval"] = 7
+            launch_config["market_dataset_limit"] = 12
+            spot_config["update_interval"] = 21
+            lr_strategy_config["soft_update_interval"] = 1
             ipopt_backend["print_level"] = 3
         elif vessel_count >= 5:
             launch_config["market_dataset_limit"] = 1

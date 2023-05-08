@@ -11,8 +11,7 @@ experiment_root="${code_root}/experiment"
 datasets_root="${experiment_root}/datasets"
 presets_root="${code_root}/presets"
 
-"$script_dir"/provide_configs.py --datadir "${datasets_root}" \
-    --config-base "${system_root}/src/conf/example-config.json"
+"$script_dir"/provide_configs.py --datadir "${datasets_root}" --config-base "${system_root}/src/conf/example-config.json"
 
 nj=12
 
@@ -30,17 +29,11 @@ function validate_set {
     mkdir -p "$experiment_root/valdir/$set_name/"{benders,dumpfolder,ipopt,lr,dcp,gm,eval_story}
     rm -rf "$experiment_root/valdir/$set_name/"*.log
     rm -rf "$experiment_root/valdir/$set_name"/{benders,dumpfolder,ipopt,lr}/*.log
-    cp -L "$experiment_root/datasets/$set_name/algo_config.json" \
-        "$experiment_root/valdir/$set_name/config.json"
-    "$script_dir"/enable_validation.py \
-        --src-json "$experiment_root/valdir/$set_name/config.json" \
-        --dst-json "$experiment_root/valdir/$set_name/algo_config.json"
-    ln -sf "$experiment_root/datasets/$set_name/input.txt" \
-        "$experiment_root/valdir/$set_name/input.txt"
-    ln -sf "$system_root/src/logging/log4cpp.properties.opt" \
-        "$experiment_root/valdir/$set_name/log4cpp.properties.opt"
-    ln -sf "$system_root/src/logging/log4cpp.properties.debug" \ 
-        "$experiment_root/$set_name/log4cpp.properties.debug"
+    cp -L "$experiment_root/datasets/$set_name/algo_config.json"  "$experiment_root/valdir/$set_name/config.json"
+    "$script_dir"/enable_validation.py  --src-json "$experiment_root/valdir/$set_name/config.json" --dst-json "$experiment_root/valdir/$set_name/algo_config.json"
+    ln -sf "$experiment_root/datasets/$set_name/input.txt" "$experiment_root/valdir/$set_name/input.txt"
+    ln -sf "$system_root/src/logging/log4cpp.properties.opt" "$experiment_root/valdir/$set_name/log4cpp.properties.opt"
+    ln -sf "$system_root/src/logging/log4cpp.properties.debug"  "$experiment_root/$set_name/log4cpp.properties.debug"
     time "$build_release/sea" "$experiment_root/valdir/$set_name/algo_config.json"
     mkdir -p "$experiment_root/finished_valdirs"
     rm -rf "$experiment_root/finished_valdirs/$set_name"
