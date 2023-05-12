@@ -20,6 +20,8 @@ def parse_arguments() -> argparse.Namespace:
             help='Root directory with already generated test datasets.')
     parser.add_argument("--config-base", default="../system/src/conf/example-config.json",
             help='Path to the pre-filled config to modify.')
+    parser.add_argument("--calibrate", default=False, action='store_true',
+            help='Set if doing dataset calibration. Enables ipopt only and one sample.')
     args: argparse.Namespace = parser.parse_args()
     return args
 
@@ -38,7 +40,10 @@ def extract_port_vessel_counts(dir_name: str):
 
 
 def perform_common_configuration(
-        initial_config: Dict[str, Any], dir_name: str, direct_path: str) -> Dict[str, Any]:
+        initial_config: Dict[str, Any],
+        dir_name: str,
+        direct_path: str,
+        calibrate: bool) -> Dict[str, Any]:
     config_copy = deepcopy(initial_config)
     backends_config = config_copy["backends_config"];
 
@@ -101,7 +106,9 @@ def perform_common_configuration(
                 lr_backend["max_capacity_cost"] = 1e7
 
     launch_config["allotment_strategies"] = ["ipopt"]
-    launch_config["spot_strategies"] = ["ipopt", "lr"]
+    launch_config["spot_strategies"] = ["ipopt"]
+    if not calibrate:
+        launch_config["spot_strategies"].append("lr")
 
     return config_copy
 
@@ -117,7 +124,7 @@ def configure_for_debug(config_copy: Dict[str, Any]) -> None:
     spot_strategy["lr_strategy_config"]["do_hard_update"] = False
 
 
-def configure_for_release(config_copy: Dict[str, Any], dir_name: str) -> None:
+def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate: bool) -> None:
     strategy_config = config_copy["strategy_config"]
     spot_config = strategy_config["spot_strategy_config"]
     lr_strategy_config = spot_config['lr_strategy_config']
@@ -139,14 +146,14 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str) -> None:
     lr_backend["optimization_algo"] = "gm"
     lr_backend["init_strategy"] = "uniform"
     lr_backend["gm_params"]["algo_inside"] = "ufgm"
-    lr_backend["max_subgradient_iterations"] = 301
+    lr_backend["max_subgradient_iterations"] = 401
 
     port_count, vessel_count = extract_port_vessel_counts(dir_name)
 
     if "maersk" in dir_name:
         if vessel_count <= 4:
             launch_config["market_dataset_limit"] = 12
-            spot_config["update_interval"] = 21
+            spot_config["update_interval"] = 35
             lr_strategy_config["soft_update_interval"] = 1
             ipopt_backend["print_level"] = 3
         elif vessel_count >= 5:
@@ -160,6 +167,10 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str) -> None:
         spot_config["update_interval"] = 182
         ipopt_backend["print_level"] = 5
 
+    if calibrate:
+        launch_config["market_dataset_limit"] = 1
+        spot_config["update_interval"] = max(105, spot_config["update_interval"])
+
 
 def main(args: argparse.Namespace) -> None:
     file_json: TextIO
@@ -172,9 +183,9 @@ def main(args: argparse.Namespace) -> None:
         direct_path: str = os.path.join(args.datadir, dir_name)
         if os.path.isdir(direct_path):
             config_base: Dict[str, Any] = perform_common_configuration(
-                    initial_config, dir_name, direct_path)
+                    initial_config, dir_name, direct_path, args.calibrate)
 
-            configure_for_release(config_base, dir_name)
+            configure_for_release(config_base, dir_name, args.calibrate)
             with open(os.path.join(direct_path,"algo_config.json"), "w") as fdump:
                 json.dump(config_base, fdump, indent=4)
 

@@ -22,14 +22,9 @@ if [[ ! -f "$datasets_root" ]]; then
 fi
 
 
-python3 "$data_root"/create_data.py --size tiny --rootdir  "$datasets_root"
-python3 "$data_root"/create_data.py --size small --rootdir "$datasets_root"
-python3 "$data_root"/create_data.py --size medium --rootdir "$datasets_root"
-
-for mset in ${maersk_sets[@]}; do
-    "$data_root"/create_data.py --testdir "$datasets_root/$mset" --rootdir "$datasets_root" --memory-tricks 
+for dataset in ${dataset_list[@]}; do
+    "$data_root"/create_data.py --testdir "$datasets_root/$dataset" --rootdir "$datasets_root" --memory-tricks 
 done
 
-wait;
 
 set +xeuo pipefail

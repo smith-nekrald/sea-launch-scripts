@@ -10,8 +10,8 @@ system_root="${code_root}/system"
 experiment_root="${code_root}/experiment"
 datasets_root="${experiment_root}/datasets"
 presets_root="${code_root}/presets"
+job_max="${job_max=32}"
 
-"$script_dir"/provide_configs.py --datadir "${datasets_root}" --config-base "${system_root}/src/conf/example-config.json"
 
 nj=12
 build_folder="$experiment_root/build_release"
@@ -20,7 +20,6 @@ cd "$build_folder"
 cmake "${system_root}"
 make -j "$nj"
 cd "${experiment_root}"
-
 
 src_config_name="algo_config.json"
 
@@ -51,32 +50,39 @@ function process_set {
 
 source "$presets_root"/data_lists.sh
 
-nj=12
-for dset in ${simple_small_sets[@]}; do
-    process_set "$dset"
-done
-
-nj=12
-for dset in ${simple_medium_sets[@]}; do
-    process_set "$dset"
-done
-
 nj=6
+nj=$(( nj < job_max ? nj : job_max ))
 for dset in ${maersk_small_sets[@]}; do
     process_set "$dset" 
 done
 
-nj=2
-for dset in ${maersk_medium_sets[@]}; do
-    process_set "$dset" 
+
+nj=12
+nj=$(( nj < job_max ? nj : job_max ))
+for dset in ${simple_small_sets[@]}; do
+    process_set "$dset"
 done
 
 nj=6
+nj=$(( nj < job_max ? nj : job_max ))
 for dset in ${artificial_small_sets[@]}; do
     process_set "$dset" 
 done
 
+nj=12
+nj=$(( nj < job_max ? nj : job_max ))
+for dset in ${simple_medium_sets[@]}; do
+    process_set "$dset"
+done
+
+nj=2
+nj=$(( nj < job_max ? nj : job_max ))
+for dset in ${maersk_medium_sets[@]}; do
+    process_set "$dset" 
+done
+
 nj=4
+nj=$(( nj < job_max ? nj : job_max ))
 for dset in ${artificial_medium_sets[@]}; do
     process_set "$dset" 
 done
