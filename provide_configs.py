@@ -39,11 +39,8 @@ def extract_port_vessel_counts(dir_name: str):
     return port_count, vessel_count
 
 
-def perform_common_configuration(
-        initial_config: Dict[str, Any],
-        dir_name: str,
-        direct_path: str,
-        calibrate: bool) -> Dict[str, Any]:
+def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
+        direct_path: str, calibrate: bool) -> Dict[str, Any]:
     config_copy = deepcopy(initial_config)
     backends_config = config_copy["backends_config"];
 
@@ -151,21 +148,19 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate:
     port_count, vessel_count = extract_port_vessel_counts(dir_name)
 
     if "maersk" in dir_name:
+        spot_config["update_interval"] = 70
+        ipopt_backend["print_level"] = 2
         if vessel_count <= 4:
             launch_config["market_dataset_limit"] = 12
-            spot_config["update_interval"] = 35
-            lr_strategy_config["soft_update_interval"] = 1
-            ipopt_backend["print_level"] = 3
+            lr_strategy_config["soft_update_interval"] = 7
         elif vessel_count >= 5:
             launch_config["market_dataset_limit"] = 1
-            spot_config["update_interval"] = 182
-            lr_strategy_config["soft_update_interval"] = 7
-            ipopt_backend["print_level"] = 5
+            lr_strategy_config["soft_update_interval"] = 14
 
     if "20_vessels_36" in dir_name:
         launch_config["market_dataset_limit"] = 1
         spot_config["update_interval"] = 182
-        ipopt_backend["print_level"] = 5
+        ipopt_backend["print_level"] = 2
 
     if calibrate:
         launch_config["market_dataset_limit"] = 1

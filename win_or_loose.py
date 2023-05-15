@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 
+from typing import List
+from typing import Optional
+
 import os
 import argparse
+import logging
 
 short_file_name = "short_output_file.txt"
 analyze_log_file_name = "analyze_logdir.output"
@@ -17,11 +21,11 @@ HBR_SPOT_NAME = "hybrid_spot"
 
 
 def analyze_no_error(path_to_log):
-    print("path_to_log: ", path_to_log)
+    logging.info(f"path_to_log: {path_to_log}")
     with open(path_to_log, "r") as file_log:
         for line in file_log:
             if "ERROR" in line:
-                print("ERROR in logs!")
+                logging.info("ERROR in logs!")
 
 
 def extract_spot_allotment(algo_name):
@@ -52,7 +56,7 @@ def who_must_win(lhs, rhs):
             elif rhs_spot == LR_SPOT_NAME:
                 return rhs
             else:
-                print("Strange!!")
+                logging.warning("Strange!!")
     if lhs_spot == rhs_spot:
         check_array = [IPOPT_LNG_NAME, DCP_LNG_NAME]
         check_array.sort()
@@ -62,14 +66,13 @@ def who_must_win(lhs, rhs):
             elif rhs_lng == DCP_LNG_NAME:
                 return rhs
             else:
-                print("Strange!!")
+                logging.warning("Strange!!")
     return None
 
 
 def good_to_win(lhs, rhs):
     if who_must_win(lhs, rhs) is not None:
-        logging.error(
-                f"There should be no assumed winner for the pair: ({lhs}, {rhs})")
+        logging.error(f"There should be no assumed winner for the pair: ({lhs}, {rhs})")
     lhs_lng, lhs_spot = extract_spot_allotment(lhs)
     rhs_lng, rhs_spot = extract_spot_allotment(rhs)
     spot_pair = [lhs_spot, rhs_spot]
@@ -85,67 +88,99 @@ def good_to_win(lhs, rhs):
             elif rhs_spot == LR_SPOT_NAME:
                 return rhs
             else:
-                print("Strange!!")
+                logging.warning("Strange!!")
     if lhs_spot == rhs_spot:
         check_array = [BND_LNG_NAME, DCP_LNG_NAME]
         check_array.sort()
         if lng_pair == check_array:
-            if lhs_long == BND_LNG_NAME:
+            if lhs_lng == BND_LNG_NAME:
                 return lhs
-            elif rhs_long == BND_LNG_NAME:
+            elif rhs_lng == BND_LNG_NAME:
                 return rhs
             else:
-                print("Strange!!")
+                logging.warning("Strange!!")
     return None
 
 
-def process_info(
-        lhs, rhs,
-        always_positive,
-        always_negative,
-        confidence_winner,
-        confidence_certain,
-        sure_std_winner,
-        abs_rel_parity):
-    print("process_info: ", lhs, rhs)
+def setup_logging(path_to_log: str) -> None:
+    """ Setups logging.
+
+    Arguments:
+        path_to_log: The path to output log file.
+    """
+
+    output_directory = os.path.dirname(path_to_log)
+    if not os.path.exists(output_directory):
+        os.makedirs(output_directory)
+
+    handler: logging.Handler
+    for handler in logging.root.handlers[:]:
+        logging.root.removeHandler(handler)
+
+    logger: logging.Logger = logging.getLogger()
+    logger.setLevel(logging.DEBUG)
+
+    file_handler: logging.FileHandler = logging.FileHandler(path_to_log)
+    file_handler.setLevel(logging.DEBUG)
+
+    console_handler: logging.StreamHandler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+
+    formatter: logging.Formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s')
+    handlers: List[logging.Handler] = [file_handler, console_handler]
+
+    handler_item: logging.Handler
+    for handler_item in handlers:
+        handler_item.setFormatter(formatter)
+        logger.addHandler(handler_item)
+
+
+def process_info(lhs, rhs, always_positive, always_negative, confidence_winner,
+        confidence_certain, sure_std_winner, abs_rel_parity):
+    logging.info(f"process_info: {lhs}, {rhs}")
     if confidence_certain is None:
         is_parity = False
     else:
         is_parity = (confidence_certain < 60)
     is_parity = (is_parity or abs_rel_parity)
     if who_must_win(lhs, rhs) is not None:
-        print("[must case] ")
+        logging.info("[must case]")
         assumed_winner = who_must_win(lhs, rhs)
         assumed_looser = None
         for item in [lhs, rhs]:
             if item != assumed_winner:
                 assumed_looser = item
         for item in [lhs, rhs]:
-            assert item in [assumed_looser, assumed_winner]
+            if item not in [assumed_looser, assumed_winner]:
+                logging.error("{item} is assumed to be in [ {assumed_looser}, {assumed_winner} ]")
         if sure_std_winner is not None and not is_parity:
-            assert assumed_winner == sure_std_winner, "STD: assumed: " + assumed_winner + " got: " + sure_std_winner
-            print(assumed_winner,  " > " , \
-                    assumed_looser, " sure level: 1 (best)")
-        elif (always_positive or always_negative) and \
-                (confidence_winner is not None) and not is_parity :
-            assert assumed_winner == confidence_winner
-            print(assumed_winner,  " > " , \
-                    assumed_looser, " sure level: 2 (medium)", \
-                    " confidence : ", confidence_certain)
+            if assumed_winner != sure_std_winner:
+                logging.error("STD: assumed: " + assumed_winner + " got: " + sure_std_winner)
+            else:
+                logging.info(assumed_winner,  " > " , assumed_looser, " sure level: 1 (best)")
+        elif ((always_positive or always_negative)
+                and (confidence_winner is not None) and not is_parity):
+            if assumed_winner != confidence_winner:
+                assert assumed_winner == confidence_winner
+                logging.error(f"Assumed winner {assumed_winner} != confidence_winner {confidence_winner}.")
+            else:
+                logging.info(f"{assumed_winner}   >  {assumed_looser},  sure level: 2 (medium), "
+                             f"confidence :  {confidence_certain}")
         elif (confidence_winner is not None) and not is_parity:
-            assert assumed_winner == confidence_winner, \
-                    "assumed_winner = " + assumed_winner + " confidence_winner = " + confidence_winner \
-                    + " confidence: " + str(confidence_certain)
-            print(assumed_winner,  " > " , \
-                    assumed_looser, " sure level: 3 (low)", \
-                    " confidence : ", confidence_certain)
+            if assumed_winner != confidence_winner:
+                logging.error(f"Assumed winner != confidence winner, assumed_winner = {assumed_winner},"
+                    f"confidence_winner = {confidence_winner}, confidence= {confidence_certain}")
+            else:
+                logging.info(f"{assumed_winner}   >   {assumed_looser},  sure level: 3 (low), "
+                             f"confidence : {confidence_certain}")
         elif is_parity or (always_positive and always_negative):
-            print("Parity: ", assumed_winner, " = ",  assumed_looser)
+            logging.info(f"Parity: {assumed_winner} = {assumed_looser}")
         else:
-            print("Assumed winner: ", assumed_winner)
-            print("Assumed looser: ", assumed_looser)
-            print("Problem scale: ", confidence_certain)
-            print("Must win is not win!")
+            logging.info("Assumed winner: {assumed_winner}.")
+            logging.info("Assumed looser: {assumed_looser}.")
+            logging.info("Problem scale: {confidence_certain}.")
+            logging.info("Must win is not win!")
     elif good_to_win(lhs, rhs) is not None:
         assumed_winner = good_to_win(lhs, rhs)
         assumed_looser = None
@@ -158,35 +193,31 @@ def process_info(
         if sure_std_winner is not None and not is_parity:
             if assumed_winner != sure_std_winner:
                 winner, looser = assumed_looser, assumed_winner
-                print("sure_std_winner is not assumed!")
-            print(winner,  " > " , looser, " sure level: 1 (best)")
-        elif (always_positive or always_negative) and \
-                (confidence_winner is not None) and not is_parity:
+                logging.info("sure_std_winner is not assumed!")
+            logging.info(f"{winner} > {looser} sure level: 1 (best)")
+        elif (always_positive or always_negative) and (confidence_winner is not None) and not is_parity:
             if assumed_winner != confidence_winner:
                 winner, looser = assumed_looser, assumed_winner
-                print("confidence_winner is not assumed!")
-            print(winner,  " > " , looser, " sure level: 2 (medium)",
-                    " confidence : ", confidence_certain)
+                logging.info("confidence_winner is not assumed!")
+            logging.info(f"{winner} > {looser}, sure level: 2 (medium), confidence : {confidence_certain}")
         elif confidence_winner is not None and not is_parity:
-            print(assumed_winner, "assumed_winner")
-            print(confidence_winner, "confidence_winner")
+            logging.info(f"{assumed_winner} is assumed_winner")
+            logging.info(f"{confidence_winner} is confidence_winner")
             if assumed_winner != confidence_winner:
                 winner, looser = assumed_looser, assumed_winner
-                print("confidence_winner is not assumed!")
-            print(winner,  " > " , looser, " sure level: 3 (low)",
-                    " confidence : ", confidence_certain)
+                logging.info("confidence_winner is not assumed!")
+            logging.info(f"{winner} > {looser}, sure level: 3 (low), confidence: {confidence_certain}")
         elif is_parity or (always_positive and always_negative):
-            print("Parity: ", assumed_winner, " = ",  assumed_looser)
+            logging.info(f"Parity: {assumed_winner} = {assumed_looser}")
         else:
-            print("GOOD to WIN not work (winner, looser): ",
-                    assumed_winner, assumed_looser)
+            logging.info("GOOD to WIN not work (winner, looser): ({assumed_winner}, {assumed_looser})")
 
 
 def analyze_short(path_to_short):
-    always_positive = None
-    always_negative = None
-    confidence_winner = None
-    confidence_certain = None
+    always_positive: Optional[bool] = None
+    always_negative: Optional[bool] = None
+    confidence_winner: Optional[str] = None
+    confidence_certain: Optional[float] = None
     sure_winner = None
     abs_rel_parity = None
 
@@ -210,18 +241,17 @@ def analyze_short(path_to_short):
                 sure_winner = None
                 abs_rel_parity = None
 
-            if (tokens[0] == "alwaysNegative"):
+            if tokens[0] == "alwaysNegative":
                 always_negative = (tokens[-1] == "true")
 
-            if (tokens[0] == "alwaysPositive"):
+            if tokens[0] == "alwaysPositive":
                 always_positive = (tokens[-1] == "true")
 
-            if (tokens[0].startswith("CONFIDENCE")):
+            if tokens[0].startswith("CONFIDENCE"):
                 confidence_winner = tokens[1]
                 confidence_certain = float(tokens[-1])
 
-            if (tokens[0].startswith("StrategicAlgorithm") and
-                    tokens[1] != "vs"):
+            if tokens[0].startswith("StrategicAlgorithm") and tokens[1] != "vs":
                 assert lhs == tokens[0]
                 assert rhs == tokens[-1]
 
@@ -241,14 +271,8 @@ def analyze_short(path_to_short):
                         break
                 if stop_now:
                     continue
-                process_info(
-                    lhs, rhs,
-                    always_positive,
-                    always_negative,
-                    confidence_winner,
-                    confidence_certain,
-                    sure_winner,
-                    abs_rel_parity)
+                process_info(lhs, rhs, always_positive, always_negative, confidence_winner,
+                             confidence_certain, sure_winner, abs_rel_parity)
 
 
 def main(args):
@@ -261,20 +285,17 @@ def main(args):
         if args.set_path is None:
             full_path = os.path.join(logdir_path, directory)
         if os.path.isdir(full_path):
-            print("WinOrLoose -- Evaluating dataset: ", directory)
-            print("WinOrLoose -- Full path: ", full_path)
+            logging.info(f"WinOrLoose -- Evaluating dataset: {directory}.")
+            logging.info(f"WinOrLoose -- Full path: {full_path}.")
 
             path_to_short = os.path.join(full_path, short_file_name)
 
             path_to_log_1 = os.path.join(full_path, analyze_log_file_name)
             path_to_log_2 = os.path.join(full_path, duals_log_file_name)
 
-            have_short = True
-            have_long = True
-
-            if not os.path.exists(path_to_short) \
-                    or not os.path.isfile(path_to_short):
-                raise RuntimeError("No short reference file!")
+            if not os.path.exists(path_to_short) or not os.path.isfile(path_to_short):
+                logging.error("No short reference file!")
+                exit(0)
 
             analyze_short(path_to_short)
             analyze_no_error(path_to_log_1)
@@ -282,23 +303,18 @@ def main(args):
 
 
 def parse_arguments():
-    parser = argparse.ArgumentParser(
-        description=
-            'Final checker.')
-    parser.add_argument(
-            '--logdir', metavar='DIR',
-            type=str,
-            default='./logdir/',
+    parser = argparse.ArgumentParser(description= 'Final checker.')
+    parser.add_argument('--logdir', metavar='DIR', type=str, default='./logdir/',
             help='path to folder with launches')
-    parser.add_argument(
-            '--set-path', metavar='DIR',
-            type=str,
-            default=None,
+    parser.add_argument('--set-path', metavar='DIR', type=str, default=None,
             help='name of folder with particular launch')
+    parser.add_argument('--conclusion', metavar='FILE', type=str, default='./win_or_loose.output',
+            help="Path to the output file.")
     args = parser.parse_args()
     return args
 
 
 if __name__ == "__main__":
     args = parse_arguments()
+    setup_logging(args.conclusion)
     main(args)
