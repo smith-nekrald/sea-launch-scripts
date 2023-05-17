@@ -22,8 +22,9 @@ if [[ ! -f "$datasets_root" ]]; then
 fi
 
 
+mkdir -p "$experiment_root/logs/"
 for dataset in ${dataset_list[@]}; do
-    "$data_root"/create_data.py --testdir "$datasets_root/$dataset" --rootdir "$datasets_root" --memory-tricks 
+    "$data_root"/create_data.py --testdir "$datasets_root/$dataset" --rootdir "$datasets_root" --logging-dir "$experiment_root/logs/" --memory-tricks 
 done
 
 
