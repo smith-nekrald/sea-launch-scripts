@@ -15,6 +15,7 @@ job_max="${job_max=32}"
 
 "$launch_root"/provide_configs.py --datadir "${datasets_root}" --config-base "${system_root}/src/conf/example-config.json" 
 
+calibrate="${calibrate=0}"
 if [[ $calibrate -eq 1 ]]; then
     "$launch_root"/provide_configs.py --datadir "${datasets_root}" --config-base "${system_root}/src/conf/example-config.json" --calibrate
 fi
@@ -46,9 +47,8 @@ function process_set {
         cp "$logdir_root/$set_name/split/0/input.txt" "$logdir_root/$set_name/input.txt"
 
         "$script_dir"/merge_launches.py "$logdir_root/$set_name"
-        "$script_dir"/test_duals.py --input-data "$logdir_root/$set_name/input.txt" --log "$logdir_root/$set_name/out_test.log" > "$logdir_root/$set_name/test_duals.output"
-        "$script_dir"/analyze_logdir.py --set-path "$logdir_root/$set_name"  > "$logdir_root/$set_name/analyze_logdir.output"
-        # "$script_dir"/win_or_loose.py --logdir "$logdir_root" --set-path "$logdir_root/$set_name" > "$logdir_root/$set_name/win_or_loose.output"
+        "$script_dir"/test_duals.py --input-data "$logdir_root/$set_name/input.txt" --log "$logdir_root/$set_name/out_test.log"
+        "$script_dir"/analyze_logdir.py --set-path "$logdir_root/$set_name"
 
         mkdir -p "${finished_root}"
         rm -rf "${finished_root:?}/$set_name"

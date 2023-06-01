@@ -2,8 +2,10 @@
 
 from typing import Dict
 from typing import Any
-from typing import Optional
 from typing import TextIO
+from typing import Tuple
+from typing import List
+from typing import Optional
 
 import argparse
 import json
@@ -26,11 +28,12 @@ def parse_arguments() -> argparse.Namespace:
     return args
 
 
-def extract_port_vessel_counts(dir_name: str):
-    description = dir_name.split("_")
-    port_count = None
-    vessel_count = None
+def extract_port_vessel_counts(dir_name: str) -> Tuple[int, int]:
+    description: List[str] = dir_name.split("_")
+    port_count: Optional[int] = None
+    vessel_count: Optional[int] = None
 
+    idx: int; item: str
     for idx, item in enumerate(description):
         if item == "ports":
             port_count = int(description[idx + 1])
@@ -41,16 +44,16 @@ def extract_port_vessel_counts(dir_name: str):
 
 def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
         direct_path: str, calibrate: bool) -> Dict[str, Any]:
-    config_copy = deepcopy(initial_config)
-    backends_config = config_copy["backends_config"];
+    config_copy: Dict[str, Any] = deepcopy(initial_config)
+    backends_config: Dict[str, Any] = config_copy["backends_config"]
 
-    ipopt_backend = backends_config["ipopt_backend_config"]
-    lr_backend = backends_config["lr_backend_config"]
+    ipopt_backend: Dict[str, Any] = backends_config["ipopt_backend_config"]
+    lr_backend: Dict[str, Any] = backends_config["lr_backend_config"]
 
     # Those two approaches are relevant for small scale only,
     # and therefore not considered in the experiments.
-    del backends_config["benders_backend_config"];
-    del backends_config["det_cut_plane_backend_config"];
+    del backends_config["benders_backend_config"]
+    del backends_config["det_cut_plane_backend_config"]
 
     ipopt_backend["path_prefix"] = "ipopt/"
 
@@ -60,16 +63,8 @@ def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
     launch_config["short_output_file"] = "short_output_file.txt"
     launch_config["dump_folder"] = "dumpfolder"
 
-    spot_set = launch_config["spot_strategies"]
-    long_set = launch_config["allotment_strategies"]
-
+    port_count: int; vessel_count: int
     port_count, vessel_count = extract_port_vessel_counts(dir_name)
-
-    linear_demand = ("linear" in dir_name)
-    exponential_demand = ("exponential" in dir_name)
-    data_type = ("maersk" in dir_name)
-    is_fast = ("fast" in dir_name)
-    is_simple = ("simple" in dir_name)
 
     # Selecting set of tests according to dataset size.
 
@@ -84,7 +79,7 @@ def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
     ipopt_backend["solver_type"] = "ma97"
 
     if 'maersk' in dir_name:
-        ipopt_backend["solver_type"]="ma57"
+        ipopt_backend["solver_type"] = "ma57"
 
     # Part of the operations are performed on disk.
     if port_count + vessel_count >= 20:
@@ -104,6 +99,7 @@ def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
 
     launch_config["allotment_strategies"] = ["ipopt"]
     launch_config["spot_strategies"] = ["ipopt"]
+
     if not calibrate:
         launch_config["spot_strategies"].append("lr")
 
@@ -112,24 +108,24 @@ def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
 
 def configure_for_debug(config_copy: Dict[str, Any]) -> None:
     config_copy["logging_config"]["path_to_config"] = "log4cpp.properties.debug"
-    launch_config = config_copy["launch_config"]
+    launch_config: Dict[str, Any] = config_copy["launch_config"]
     launch_config["launch_mode"] = "debug"
     launch_config["market_dataset_limit"] = 1
 
-    strategy_config = config_copy["strategy_config"]
-    spot_strategy = strategy_config["spot_strategy_config"]
+    strategy_config: Dict[str, Any] = config_copy["strategy_config"]
+    spot_strategy: Dict[str, Any] = strategy_config["spot_strategy_config"]
     spot_strategy["lr_strategy_config"]["do_hard_update"] = False
 
 
 def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate: bool) -> None:
-    strategy_config = config_copy["strategy_config"]
-    spot_config = strategy_config["spot_strategy_config"]
-    lr_strategy_config = spot_config['lr_strategy_config']
+    strategy_config: Dict[str, Any] = config_copy["strategy_config"]
+    spot_config: Dict[str, Any] = strategy_config["spot_strategy_config"]
+    lr_strategy_config: Dict[str, Any] = spot_config['lr_strategy_config']
     lr_strategy_config["do_hard_update"] = True
 
-    launch_config = config_copy["launch_config"]
-    ipopt_backend = config_copy["backends_config"]["ipopt_backend_config"]
-    lr_backend = config_copy["backends_config"]["lr_backend_config"]
+    launch_config: Dict[str, Any] = config_copy["launch_config"]
+    ipopt_backend: Dict[str, Any] = config_copy["backends_config"]["ipopt_backend_config"]
+    lr_backend: Dict[str, Any] = config_copy["backends_config"]["lr_backend_config"]
 
     config_copy["logging_config"][ "path_to_config"] = "log4cpp.properties.opt"
 
@@ -145,6 +141,7 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate:
     lr_backend["gm_params"]["algo_inside"] = "ufgm"
     lr_backend["max_subgradient_iterations"] = 401
 
+    port_count: int; vessel_count: int
     port_count, vessel_count = extract_port_vessel_counts(dir_name)
 
     if "maersk" in dir_name:
@@ -181,10 +178,12 @@ def main(args: argparse.Namespace) -> None:
                     initial_config, dir_name, direct_path, args.calibrate)
 
             configure_for_release(config_base, dir_name, args.calibrate)
+            fdump: TextIO
             with open(os.path.join(direct_path,"algo_config.json"), "w") as fdump:
                 json.dump(config_base, fdump, indent=4)
 
             configure_for_debug(config_base)
+            fdump: TextIO
             with open(os.path.join(direct_path, "algo_config_debug.json"), "w") as fdump:
                 json.dump(config_base, fdump, indent=4)
 

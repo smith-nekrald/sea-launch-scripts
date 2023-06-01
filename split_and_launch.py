@@ -15,6 +15,7 @@ import os
 import json
 import shutil
 import copy
+import logging
 
 import subprocess as sp
 from multiprocessing.pool import ThreadPool
@@ -166,5 +167,6 @@ def main(args: argparse.Namespace) -> None:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.DEBUG)
     args: argparse.Namespace = parse_arguments()
     main(args)
