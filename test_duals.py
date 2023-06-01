@@ -5,6 +5,7 @@ import sys
 import argparse
 
 sys.path.append('../data')
+sys.path.append('data')
 
 from generation.input_data import InputData
 from generation.input_io import read_input_data

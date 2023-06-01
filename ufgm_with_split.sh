@@ -36,10 +36,11 @@ function process_set {
     logdir_root="$experiment_root/logdir"
     finished_root="$experiment_root/finished_logdirs"
     nj=$(( nj < job_max ? nj : job_max ))
+    n_parallel=$(( n_parallel > nj ? nj : n_parallel ))
     if [ ! -d "$finished_root/$set_name" ]; then
-        rm -rf "$logdir_root/$set_name"
+        rm -rf "${logdir_root:?}/${set_name}"
         mkdir -p "$logdir_root/$set_name"
-        "$script_dir"/split_and_launch.py --src-config-name "$src_config_name" --executable "$build_folder/sea" --job-count "$nj" "$datasets_root/$set_name" "$logdir_root/$set_name"
+        "$script_dir"/split_and_launch.py --src-config-name "$src_config_name" --executable "$build_folder/sea" --job-count "$nj" --parallel-count "$n_parallel" "$datasets_root/$set_name" "$logdir_root/$set_name"
 
         cat "$logdir_root/$set_name"/split/*/out_test.log > "$logdir_root/$set_name/out_test.log"
         cp "$logdir_root/$set_name/split/0/input.txt" "$logdir_root/$set_name/input.txt"
@@ -50,7 +51,7 @@ function process_set {
         # "$script_dir"/win_or_loose.py --logdir "$logdir_root" --set-path "$logdir_root/$set_name" > "$logdir_root/$set_name/win_or_loose.output"
 
         mkdir -p "${finished_root}"
-        rm -rf "$finished_root/$set_name"
+        rm -rf "${finished_root:?}/$set_name"
         mv "$logdir_root/$set_name" "$finished_root"/$set_name
     fi
 }
@@ -58,35 +59,41 @@ function process_set {
 source "$presets_root"/data_lists.sh
 
 nj=6
+n_parallel=6
 for dset in ${maersk_small_sets[@]}; do
     process_set "$dset" 
 done
 
 
 nj=12
+n_parallel=12
 for dset in ${simple_small_sets[@]}; do
     process_set "$dset"
 done
 
-nj=6
+nj=12
+n_parallel=6
 for dset in ${artificial_small_sets[@]}; do
     process_set "$dset" 
 done
 
-nj=12
+nj=6
+n_parallel=6
 for dset in ${simple_medium_sets[@]}; do
     process_set "$dset"
 done
 
-nj=2
+nj=4
+n_parallel=4
 for dset in ${maersk_medium_sets[@]}; do
     process_set "$dset" 
 done
 
-if [[ $large_ram -eq 1 ]]; then
-    nj=4
-    for dset in ${artificial_medium_sets[@]}; do
-        process_set "$dset" 
+#if [[ $large_ram -eq 1 ]]; then
+nj=2
+n_parallel=2
+for dset in ${artificial_medium_sets[@]}; do
+    process_set "$dset" 
 done
-fi
+#fi
 
