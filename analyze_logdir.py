@@ -1,4 +1,15 @@
 #!/usr/bin/env python3
+""" Executable script for analyzing short_ouput_file.txt and long_output_file.txt.
+Checks that no anomalies are present (e.g. negative profit) and defines the best
+allotment strategy for a fixed spot strategy, and the best spot strategy for a fixed
+allotment strategy.
+"""
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
+
+from common import setup_logging
 
 from typing import List
 from typing import TextIO
@@ -15,6 +26,12 @@ short_file_name: str = "short_output_file.txt"
 
 
 def analyze_long(path_to_long: str) -> None:
+    """ Performance analysis around each particular evaluation
+    measurement in long_output_file.txt.
+
+    Args:
+        path_to_long: Path to long_output_file.txt
+    """
     file_long: TextIO
     with open(path_to_long, "r") as file_long:
         empty_containers_algo: Optional[int] = None
@@ -53,6 +70,15 @@ def analyze_long(path_to_long: str) -> None:
 
 
 def extract_spot_allotment(algo_name: str) -> Tuple[str, str]:
+    """ Extracts spot-allotment pair from algorithm name.
+
+    Args:
+        algo_name: The full name of the algorithm.
+
+    Returns:
+        Pair with two entries. The first entry is allotment strategy
+            name, the second is the spot strategy name.
+    """
     informative: str = algo_name.split(":")[1]
     informative = informative.replace("<", "")
     informative = informative.replace(">", "")
@@ -63,6 +89,13 @@ def extract_spot_allotment(algo_name: str) -> Tuple[str, str]:
 
 
 def analyze_short(path_to_short: str) -> None:
+    """ Performance analysis around short_output_file.txt.
+    Finds best spot strategy for fixed allotment strategy, and best allotment strategy
+    for fixed spot strategy.
+
+    Args:
+        path_to_short: Path to short_output_file.txt
+    """
     file_short: TextIO
     with open(path_to_short, "r") as file_short:
         win_pairs: List[Tuple[Tuple[str, str], Tuple[str, str]]] = list()
@@ -90,8 +123,7 @@ def analyze_short(path_to_short: str) -> None:
                 allotment_set.add(lng)
                 spot_set.add(spt)
 
-            if (tokens[0].startswith("StrategicAlgorithm") and
-                    tokens[1] != "vs"):
+            if tokens[0].startswith("StrategicAlgorithm") and tokens[1] != "vs":
                 assert lhs_token == tokens[0]
                 assert rhs_token == tokens[-1]
 
@@ -189,6 +221,12 @@ def analyze_short(path_to_short: str) -> None:
 
 
 def main(args: argparse.Namespace) -> None:
+    """ Entry point. Verifies if short_output_file.txt and long_output_file.txt are present
+    in the logging directory. If yes, calls corresponding functions for analysis.
+
+    Args:
+        args: Namespace with CLI arguments.
+    """
     logdir_path: str = args.logdir
     if args.set_path is not None:
         directory_iterator: List[str] = [args.set_path]
@@ -219,7 +257,12 @@ def main(args: argparse.Namespace) -> None:
 
 
 def parse_arguments() -> argparse.Namespace:
-    parser: argparse.ArgumentParser = argparse.ArgumentParser(description= 'Logdir analyzer.')
+    """ Defines and parses CLI arguments.
+
+    Returns:
+        Namespace with parsed CLI arguments.
+    """
+    parser: argparse.ArgumentParser = argparse.ArgumentParser(description='Logdir analyzer.')
     parser.add_argument('--logdir', metavar='DIR', type=str,
             default='./logdir/', help='path to folder with launches')
     parser.add_argument('--set-path', metavar='DIR', type=str, default=None,
@@ -229,7 +272,8 @@ def parse_arguments() -> argparse.Namespace:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.DEBUG)
     args: argparse.Namespace = parse_arguments()
+    path_to_log: str = os.path.join(args.logdir, "analyze_logdir.log")
+    setup_logging(path_to_log)
     main(args)
 
