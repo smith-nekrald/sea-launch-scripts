@@ -23,6 +23,7 @@ import scipy.stats as spstats
 
 from collections import defaultdict
 
+from common import setup_logging
 
 SPLIT_FOLDER_NAME: str = 'split'
 LONG_FILE: str = 'long_output_file.txt'
@@ -160,11 +161,9 @@ def main(args: argparse.Namespace) -> None:
                 if line.startswith("Algorithm"):
                     algo_name = line
                     algorithms.add(algo_name)
-
                 if line.startswith("Launch"):
                     if last_index is not None:
                         long_data[algo_name].append((last_index, last_stats, last_launch_text))
-
                     last_stats = Statistics()
                     last_launch_text = list()
                     idx_launch: int = int(splitted[1])
@@ -373,7 +372,8 @@ def make_and_write_long(long_data: Dict[str, List[Tuple[int, Statistics, List[st
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.DEBUG)
     args: argparse.Namespace = parse_arguments()
+    path_to_log: str = os.path.join(args.split_root_path, "merge_launches.log")
+    setup_logging(path_to_log)
     main(args)
 
