@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+""" Executable script for providing datasets with launch configurations. """
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
 
 from typing import Dict
 from typing import Any
@@ -16,19 +21,33 @@ from collections import OrderedDict
 
 
 def parse_arguments() -> argparse.Namespace:
+    """ Defines and parses CLI arguments.
+
+    Returns:
+        Namespace with parsed arguments.
+    """
     description: str = "Supplies test datasets with configurations."
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description)
     parser.add_argument("--datadir", default="../experiment/datasets/",
-            help='Root directory with already generated test datasets.')
+                        help='Root directory with already generated test datasets.')
     parser.add_argument("--config-base", default="../system/src/conf/example-config.json",
-            help='Path to the pre-filled config to modify.')
+                        help='Path to the pre-filled config to modify.')
     parser.add_argument("--calibrate", default=False, action='store_true',
-            help='Set if doing dataset calibration. Enables ipopt only and one sample.')
+                        help='Configure for calibration. Fluid approximation and one sample.')
     args: argparse.Namespace = parser.parse_args()
     return args
 
 
 def extract_port_vessel_counts(dir_name: str) -> Tuple[int, int]:
+    """ Extracts the number of ports and vessels from directory name.
+
+    Args:
+        dir_name: The name of the directory with dataset configuration.
+
+    Returns:
+        Pair with two numbers. The first is the number of ports,
+            the second is the number of vessels.
+    """
     description: List[str] = dir_name.split("_")
     port_count: Optional[int] = None
     vessel_count: Optional[int] = None
@@ -44,6 +63,18 @@ def extract_port_vessel_counts(dir_name: str) -> Tuple[int, int]:
 
 def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
         direct_path: str, calibrate: bool) -> Dict[str, Any]:
+    """ Common modifications for the experiment configuration.
+
+    Args:
+        initial_config: The config to modify.
+        dir_name: The name of the dataset directory.
+        direct_path: Full path to the dataset.
+        calibrate: Whether calibration mode is enabled.
+            Calibration is ipopt-only.
+
+    Returns:
+        Updated initial_config configuration.
+    """
     config_copy: Dict[str, Any] = deepcopy(initial_config)
     backends_config: Dict[str, Any] = config_copy["backends_config"]
 
@@ -107,6 +138,11 @@ def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
 
 
 def configure_for_debug(config_copy: Dict[str, Any]) -> None:
+    """ Debug-specific configuration.
+
+    Args:
+        config_copy: The copy of config to update.
+    """
     config_copy["logging_config"]["path_to_config"] = "log4cpp.properties.debug"
     launch_config: Dict[str, Any] = config_copy["launch_config"]
     launch_config["launch_mode"] = "debug"
@@ -118,6 +154,14 @@ def configure_for_debug(config_copy: Dict[str, Any]) -> None:
 
 
 def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate: bool) -> None:
+    """ Release-specific configuration.
+
+    Args:
+        config_copy: Config to update.
+        dir_name: The name of the dataset directory.
+        calibrate: If true, applies simplification for calibration. Calibration is
+            ipopt-only, with only one market dataset and wide update interval.
+    """
     strategy_config: Dict[str, Any] = config_copy["strategy_config"]
     spot_config: Dict[str, Any] = strategy_config["spot_strategy_config"]
     lr_strategy_config: Dict[str, Any] = spot_config['lr_strategy_config']
@@ -130,7 +174,7 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate:
     config_copy["logging_config"][ "path_to_config"] = "log4cpp.properties.opt"
 
     launch_config["launch_mode"] = "opt"
-    launch_config["market_dataset_limit"] = 50
+    launch_config["market_dataset_limit"] = 25
 
     ipopt_backend["file_print_level"] = 5
     ipopt_backend["print_level"] = 0
@@ -165,6 +209,12 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate:
 
 
 def main(args: argparse.Namespace) -> None:
+    """ Executable script entry point. Calls functions for updating config and then
+    writes the config according to CLI arguments.
+
+    Args:
+        args: Namespace with parsed CLI arguments.
+    """
     file_json: TextIO
     with open(args.config_base, "r") as file_json:
         # noinspection PyTypeChecker
@@ -179,7 +229,7 @@ def main(args: argparse.Namespace) -> None:
 
             configure_for_release(config_base, dir_name, args.calibrate)
             fdump: TextIO
-            with open(os.path.join(direct_path,"algo_config.json"), "w") as fdump:
+            with open(os.path.join(direct_path, "algo_config.json"), "w") as fdump:
                 json.dump(config_base, fdump, indent=4)
 
             configure_for_debug(config_base)
@@ -191,4 +241,3 @@ def main(args: argparse.Namespace) -> None:
 if __name__ == '__main__':
     args: argparse.Namespace = parse_arguments()
     main(args)
-
