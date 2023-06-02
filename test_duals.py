@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+""" Executable script to check if dual variables are relevant. """
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
 
 from typing import TextIO
 from typing import Optional
@@ -7,8 +12,11 @@ from typing import List
 from typing import Dict
 
 import sys
+import os
 import argparse
 import logging
+
+from common import setup_logging
 
 sys.path.append('../data')
 sys.path.append('data')
@@ -25,19 +33,40 @@ SMALL_LAMBDA_THRESHOLD: float = 1e-5
 
 
 class Duals:
+    """ Represents dual variable point.
+
+    Attributes:
+         mu_values: The values of mu dual variables.
+         lambda_values: The values of lambda dual variables.
+    """
     def __init__(self) -> None:
+        """ Initialization method. """
         self.mu_values: Optional[List[float]] = None
         self.lambda_values: Optional[List[float]] = None
 
 
 class UpdateDualsEvent:
+    """ Structure to store duals, alongside with the time when these duals were updated.
+
+    Attributes:
+        duals: The structure with dual variables.
+        real_time: The real time of update.
+        relative_time: The relative time of update.
+    """
     def __init__(self) -> None:
+        """ Initialization method."""
         self.duals: Optional[Duals] = None
         self.real_time: Optional[float] = None
         self.relative_time: Optional[int] = None
 
 
 class LRIndex:
+    """ Helps to convert travel arc indices to a consecutive indexation range.
+
+    Attributes:
+        arc2index: Converts source arc index to consecutive index, for travel arcs.
+        index2arc: Maps consecutive index to the corresponding arc.
+    """
     def __init__(self, input_data: InputData) -> None:
         self.arc2index: Dict[int, int] = dict()
         self.index2arc: Dict[int, InputData.Arc] = dict()
@@ -51,6 +80,11 @@ class LRIndex:
 
 
 def parse_arguments() -> argparse.Namespace:
+    """ Defines and parses CLI arguments.
+
+    Returns:
+        Namespace with parsed CLI arguments.
+    """
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description='Checking dual variables to track capacity utilization.')
     parser.add_argument(
@@ -62,6 +96,13 @@ def parse_arguments() -> argparse.Namespace:
 
 def perform_check(update_history: List[UpdateDualsEvent],
                   arc_counts: List[int], input_data: InputData) -> None:
+    """ Checks Duals for anomalies.
+
+    Args:
+        update_history: History with dual variables (each entry is obtained at some update).
+        arc_counts: Capacity on arcs.
+        input_data:  Input Data with statistics about market.
+    """
     lr_index: LRIndex = LRIndex(input_data)
     update_index: int = 0
 
@@ -122,6 +163,12 @@ def perform_check(update_history: List[UpdateDualsEvent],
 
 
 def process_log(log_file: TextIO, input_data: InputData) -> None:
+    """ Reads log file and calls checking API.
+
+    Args:
+        log_file: The file with duals log.
+        input_data: InputData with statistics about market.
+    """
     algo_id: Optional[str] = None
     update_history: Optional[List[UpdateDualsEvent]] = None
     while True:
@@ -161,6 +208,11 @@ def process_log(log_file: TextIO, input_data: InputData) -> None:
 
 
 def main(args: argparse.Namespace) -> None:
+    """ Executable entry point. Opens log file with duals and calls relevant functions.
+
+    Args:
+        args: Namespace with parsed CLI arguments.
+    """
     input_data: InputData = read_input_data(args.input_data)
     log_file: TextIO
     with open(args.log, "r") as log_file:
@@ -170,4 +222,6 @@ def main(args: argparse.Namespace) -> None:
 if __name__ == '__main__':
     logging.basicConfig(level=logging.DEBUG)
     args: argparse.Namespace = parse_arguments()
+    path_for_logging: str = os.path.join(os.path.dirname(args.log), 'test_duals.log')
+    setup_logging(path_for_logging)
     main(args)
