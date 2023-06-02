@@ -1,4 +1,9 @@
-#!/usr/bin/env bash 
+#!/usr/bin/env bash
+# Script to debug launches based on Lagrangian Relaxation and UFGM.
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
 
 set -uexo pipefail
 
@@ -11,11 +16,13 @@ experiment_root="${code_root}/experiment"
 datasets_root="${experiment_root}/datasets"
 presets_root="${code_root}/presets"
 
-"$script_dir"/provide_configs.py --datadir "${datasets_root}" --config-base "${system_root}/src/conf/example-config.json"
+"$script_dir"/provide_configs.py --datadir "${datasets_root}" \
+  --config-base "${system_root}/src/conf/example-config.json"
 
 nj=12
 
 build_debug="$experiment_root/build_debug"
+build_folder="${build_debug}"
 mkdir -p "$build_folder"
 cd "$build_folder"
 cmake "${system_root}"
@@ -23,6 +30,7 @@ make debug -j "$nj"
 cd "${experiment_root}"
 
 build_release="$experiment_root/build_release"
+build_folder="${build_release}"
 mkdir -p "$build_folder"
 cd "$build_folder"
 cmake "${system_root}"
@@ -36,31 +44,37 @@ function process_set_directly {
     finished_root="$experiment_root/finished_logdirs"
     
     if [ ! -d "$finished_root/$set_name" ]; then
-        rm -rf "$logdir_root/$set_name"
+        rm -rf "${logdir_root:?}/$set_name"
         mkdir -p "$logdir_root/$set_name"
-        cp -L "$datasets_root/$set_name/algo_config_debug.json"  "$logdir_root/$set_name/algo_config.json"
-        ln -sf "$experiment_root/datasets/$set_name/input.txt"  "$logdir_root/$set_name/input.txt"
-        ln -sf "$system_root/src/logging/log4cpp.properties.opt" "$logdir_root/$set_name/log4cpp.properties.opt"
-        ln -sf "$system_root/src/logging/log4cpp.properties.debug" "$logdir_root/$set_name/log4cpp.properties.debug"
+        cp -L "$datasets_root/$set_name/algo_config_debug.json" \
+            "$logdir_root/$set_name/algo_config.json"
+        ln -sf "$experiment_root/datasets/$set_name/input.txt" \
+            "$logdir_root/$set_name/input.txt"
+        ln -sf "$system_root/src/logging/log4cpp.properties.opt" \
+            "$logdir_root/$set_name/log4cpp.properties.opt"
+        ln -sf "$system_root/src/logging/log4cpp.properties.debug" \
+            "$logdir_root/$set_name/log4cpp.properties.debug"
         mkdir -p "$logdir_root/$set_name"/{dumpfolder,gm,eval_story}
 
-        "$script_dir"/limit_market.py --src-json "$logdir_root/$set_name/algo_config.json" --dst-json "$logdir_root/$set_name/algo_config.json" --limit-market 1
+        "$script_dir"/limit_market.py --src-json "$logdir_root/$set_name/algo_config.json" \
+            --dst-json "$logdir_root/$set_name/algo_config.json" --limit-market 1
 
-        "$build_release"/sea "$logdir_root/$set_name/algo_config.json"
+        "$build_debug"/debug "$logdir_root/$set_name/algo_config.json"
 
-        "$script_dir"/test_duals.py --input-data "$logdir_root/$set_name/input.txt" --log "$logdir_root/$set_name/out_test.log" > "$logdir_root/$set_name/test_duals.output"
-        "$script_dir"/analyze_logdir.py  --set-path "$logdir_root/$set_name" > "$logdir_root/$set_name/analyze_logdir.output"
-        "$script_dir"/win_or_loose.py --logdir "$logdir_root" --set-path "$logdir_root/$set_name" > "$logdir_root/$set_name/win_or_loose.output"
+        "$script_dir"/test_duals.py --input-data "$logdir_root/$set_name/input.txt" \
+          --log "$logdir_root/$set_name/out_test.log"
+        "$script_dir"/analyze_logdir.py  --set-path "$logdir_root/$set_name"
 
         mkdir -p "${finished_root}"
-        rm -rf "$finished_root/$set_name"
+        rm -rf "${finished_root:?}/$set_name"
         mv "$logdir_root/$set_name" "$finished_root"/$set_name
     fi
 }
 
 source "$presets_root"/data_lists.sh
+declare simple_small_sets
 
-for dset in ${simple_small_sets[@]}; do
+for dset in "${simple_small_sets[@]}"; do
     process_set_directly "$dset"
 done
 

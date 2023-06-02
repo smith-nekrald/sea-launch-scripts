@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# Copies datasets from presets folder to the experiment location and samples according
+# to preset configuration.
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
+
 set -xeuo pipefail
 
 script_path=`readlink -f "${BASH_SOURCE[0]}"`
@@ -12,19 +19,21 @@ datasets_root="${experiment_root}/datasets"
 
 
 source "$presets_root"/data_lists.sh
+declare dataset_list
 
 if [[ ! -f "$datasets_root" ]]; then
     mkdir -p "$datasets_root"
     cp "$presets_root"/default_config.txt "$datasets_root"
-    for item in ${dataset_list[@]}; do
+    for item in "${dataset_list[@]}"; do
         cp -r "$presets_root"/"$item" "$datasets_root"
     done
 fi
 
 
 mkdir -p "$experiment_root/logs/"
-for dataset in ${dataset_list[@]}; do
-    "$data_root"/create_data.py --testdir "$datasets_root/$dataset" --rootdir "$datasets_root" --logging-dir "$experiment_root/logs/" --memory-tricks 
+for dataset in "${dataset_list[@]}"; do
+    "$data_root"/create_data.py --testdir "$datasets_root/$dataset" --rootdir "$datasets_root" \
+        --logging-dir "$experiment_root/logs/" --memory-tricks
 done
 
 
