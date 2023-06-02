@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+""" Executable script to modify launch configuration. Allows to modify Ipopt solver,
+to ignore several spot-allotment pairs, to set market dataset limit, and to specify tweaks
+for effective RAM management.
+"""
+
+# Author: Aliaksandr Nekrashevich
+# Email: aliaksandr.nekrashevich@queensu.ca
+# (c) Smith School of Business, 2023
 
 from typing import TextIO
 from typing import Dict
@@ -10,6 +18,11 @@ import json
 
 
 def parse_arguments() -> argparse.Namespace:
+    """ Defines and parses CLI arguments.
+
+    Returns:
+        Namespace with parsed arguments.
+    """
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description='Modify config.')
     parser.add_argument('src_conf', type=str, help='Source config.')
     parser.add_argument('dst_conf', type=str, help='Destination config.')
@@ -26,6 +39,11 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def main(args: argparse.Namespace) -> None:
+    """ Entry point. Modifies config subject to the way requested in CLI arguments.
+
+    Args:
+        args: Namespace with CLI arguments.
+    """
     fsrc: TextIO
     with open(args.src_conf) as fsrc:
         config: Dict[str, Any] = json.load(fsrc)
@@ -41,7 +59,7 @@ def main(args: argparse.Namespace) -> None:
         for joined_pair in args.ignore_pairs:
             spot: str; allotment: str
             spot, allotment = joined_pair.strip().split('@')
-            ignored.append({'spot': spot, 'allotment' : allotment})
+            ignored.append({'spot': spot, 'allotment': allotment})
         launch_config["ignore_pairs"] = ignored
     if args.market_dataset_limit is not None:
         launch_config["market_dataset_limit"] = args.market_dataset_limit
