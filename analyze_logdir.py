@@ -110,8 +110,12 @@ def analyze_short(path_to_short: str) -> None:
             tokens = line.strip().split()
             if len(tokens) == 0:
                 continue
-            if (tokens[0].startswith("StrategicAlgorithm") and
-                    tokens[2].startswith("StrategicAlgorithm") and tokens[1] == "vs"):
+            if ((tokens[0].startswith("StrategicAlgorithm")
+                        or tokens[0].startswith("Algorithm"))
+                    and (tokens[2].startswith("StrategicAlgorithm")
+                        or tokens[2].startswith("Algorithm"))
+                    and tokens[1] == "vs"):
+
                 lhs_token: str = tokens[0]
                 rhs_token: str = tokens[2]
                 lng: str; spt: str
@@ -123,7 +127,8 @@ def analyze_short(path_to_short: str) -> None:
                 allotment_set.add(lng)
                 spot_set.add(spt)
 
-            if tokens[0].startswith("StrategicAlgorithm") and tokens[1] != "vs":
+            if ((tokens[0].startswith("StrategicAlgorithm") or tokens[0].startswith("Algorithm"))
+                    and tokens[1] != "vs"):
                 assert lhs_token == tokens[0]
                 assert rhs_token == tokens[-1]
 
@@ -273,7 +278,7 @@ def parse_arguments() -> argparse.Namespace:
 
 if __name__ == "__main__":
     args: argparse.Namespace = parse_arguments()
-    path_to_log: str = os.path.join(args.logdir, "analyze_logdir.log")
+    path_to_log: str = os.path.join(args.set_path, "analyze_logdir.log")
     setup_logging(path_to_log)
     main(args)
 

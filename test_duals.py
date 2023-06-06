@@ -15,13 +15,14 @@ import sys
 import os
 import argparse
 import logging
+import pathlib
 
 from common import setup_logging
 
-sys.path.append('data')
-sys.path.append('../data')
-sys.path.append('../../data')
-sys.path.append('../../../data')
+_file_path: pathlib.Path = pathlib.Path(__file__)
+_code_path: str =  str(_file_path.absolute().parent.parent)
+_data_path: str = os.path.join(_code_path, 'data')
+sys.path.append(_data_path)
 
 from generation.input_data import InputData
 from generation.input_io import read_input_data

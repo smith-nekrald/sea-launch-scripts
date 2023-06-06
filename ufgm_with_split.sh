@@ -73,18 +73,19 @@ declare simple_medium_sets
 declare artificial_small_sets
 declare artificial_medium_sets
 
+nj=12
+n_parallel=12
+for dset in "${simple_small_sets[@]}"; do
+    process_set "$dset"
+done
+
+
 nj=6
 n_parallel=6
 for dset in "${maersk_small_sets[@]}"; do
     process_set "$dset" 
 done
 
-
-nj=12
-n_parallel=12
-for dset in "${simple_small_sets[@]}"; do
-    process_set "$dset"
-done
 
 nj=12
 n_parallel=6
@@ -110,3 +111,4 @@ for dset in "${artificial_medium_sets[@]}"; do
     process_set "$dset" 
 done
 
+set +uexo
