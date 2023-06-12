@@ -22,7 +22,7 @@ job_max="${job_max=32}"
     --config-base "${system_root}/src/conf/example-config.json"
 
 calibrate="${calibrate=0}"
-if [[ $calibrate -eq 1 ]]; then
+if [[ "$calibrate" -eq 1 ]]; then
     "$launch_root"/provide_configs.py --datadir "${datasets_root}" \
         --config-base "${system_root}/src/conf/example-config.json" --calibrate
 fi
@@ -105,10 +105,12 @@ for dset in "${maersk_medium_sets[@]}"; do
     process_set "$dset" 
 done
 
-nj=2
-n_parallel=2
-for dset in "${artificial_medium_sets[@]}"; do
-    process_set "$dset" 
-done
+nj=1
+n_parallel=1
+if [[ "${large_ram}" -eq 1 ]]; then
+    for dset in "${artificial_medium_sets[@]}"; do
+        process_set "$dset" 
+    done
+fi
 
 set +uexo
