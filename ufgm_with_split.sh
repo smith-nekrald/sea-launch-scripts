@@ -4,6 +4,7 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@quensu.ca
 # (c) Smith School of Business, 2023
+# (c) Smith School of Business, 2025
 
 set -uexo pipefail
 
@@ -27,7 +28,7 @@ if [[ "$calibrate" -eq 1 ]]; then
         --config-base "${system_root}/src/conf/example-config.json" --calibrate
 fi
 
-nj=12
+nj=6
 build_folder="$experiment_root/build_release"
 mkdir -p "$build_folder"
 cd "$build_folder"
@@ -73,8 +74,8 @@ declare simple_medium_sets
 declare artificial_small_sets
 declare artificial_medium_sets
 
-nj=12
-n_parallel=12
+nj=6
+n_parallel=6
 for dset in "${simple_small_sets[@]}"; do
     process_set "$dset"
 done
@@ -87,7 +88,7 @@ for dset in "${maersk_small_sets[@]}"; do
 done
 
 
-nj=12
+nj=6
 n_parallel=6
 for dset in "${artificial_small_sets[@]}"; do
     process_set "$dset" 
