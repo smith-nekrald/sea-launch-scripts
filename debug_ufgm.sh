@@ -4,6 +4,7 @@
 # Author: Aliaksandr Nekrashevich
 # Email: aliaksandr.nekrashevich@queensu.ca
 # (c) Smith School of Business, 2023
+# (c) Smith School of Business, 2025
 
 set -uexo pipefail
 
@@ -19,7 +20,7 @@ presets_root="${code_root}/presets"
 "$script_dir"/provide_configs.py --datadir "${datasets_root}" \
   --config-base "${system_root}/src/conf/example-config.json"
 
-nj=12
+nj=6
 
 build_debug="$experiment_root/build_debug"
 build_folder="${build_debug}"
