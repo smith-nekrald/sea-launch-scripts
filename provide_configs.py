@@ -84,7 +84,6 @@ def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
     # Those two approaches are relevant for small scale only,
     # and therefore not considered in the experiments.
     del backends_config["benders_backend_config"]
-    del backends_config["det_cut_plane_backend_config"]
 
     ipopt_backend["path_prefix"] = "ipopt/"
 
@@ -104,7 +103,6 @@ def perform_common_configuration(initial_config: Dict[str, Any], dir_name: str,
     del spot_strategy['hybrid_strategy_config']
     allotment_strategy = strategy_config["allotment_strategy_config"]
     del allotment_strategy["benders_strategy_config"]
-    del allotment_strategy["det_cut_plane_strategy_config"]
 
     # Recommended by default at HSL website.
     ipopt_backend["solver_type"] = "ma97"
