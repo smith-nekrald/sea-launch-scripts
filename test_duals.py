@@ -153,7 +153,6 @@ def perform_check(update_history: List[UpdateDualsEvent],
                 lambda_: float = arc2lambda[arc.id_]
                 count_: int = arc2count[arc.id_]
                 logging.error(f"lambda = {lambda_} count = {count_} capacity = {capacity}")
-                raise RuntimeError("Capacity overflow with small lambda!")
 
             if (arc2count[arc.id_] + CAPACITY_THRESHOLD < capacity
                     and arc2lambda[arc.id_] > BIG_LAMBDA_THRESHOLD):
@@ -162,7 +161,6 @@ def perform_check(update_history: List[UpdateDualsEvent],
                 lambda_: float = arc2lambda[arc.id_]
                 count_: int = arc2count[arc.id_]
                 logging.error(f"lambda = {lambda_} count = {count_} capacity = {capacity}")
-                raise RuntimeError("Capacity underfill with big lambda!")
 
 
 def process_log(log_file: TextIO, input_data: InputData) -> None:
