@@ -187,11 +187,13 @@ def configure_for_release(config_copy: Dict[str, Any], dir_name: str, calibrate:
     port_count, vessel_count = extract_port_vessel_counts(dir_name)
 
     if "maersk" in dir_name:
-        spot_config["update_interval"] = 70
+        lr_backend["reg_coeff"] = 1e-5
+        spot_config["update_interval"] = 63
+        lr_backend["max_subgradient_iterations"] = 501
         ipopt_backend["print_level"] = 2
         if vessel_count <= 4:
             launch_config["market_dataset_limit"] = 12
-            lr_strategy_config["soft_update_interval"] = 7
+            lr_strategy_config["soft_update_interval"] = 5
         elif vessel_count >= 5:
             launch_config["market_dataset_limit"] = 1
             lr_strategy_config["soft_update_interval"] = 14
