@@ -28,7 +28,7 @@ if [[ "$calibrate" -eq 1 ]]; then
         --config-base "${system_root}/src/conf/example-config.json" --calibrate
 fi
 
-nj=6
+nj=8
 build_folder="$experiment_root/build_release"
 mkdir -p "$build_folder"
 cd "$build_folder"
@@ -74,34 +74,34 @@ declare simple_medium_sets
 declare artificial_small_sets
 declare artificial_medium_sets
 
-nj=6
-n_parallel=6
+nj=8
+n_parallel=8
 for dset in "${simple_small_sets[@]}"; do
     process_set "$dset"
 done
 
 
-nj=6
-n_parallel=6
+nj=8
+n_parallel=8
 for dset in "${maersk_small_sets[@]}"; do
     process_set "$dset" 
 done
 
 
-nj=6
-n_parallel=6
+nj=8
+n_parallel=8
 for dset in "${artificial_small_sets[@]}"; do
     process_set "$dset" 
 done
 
-nj=6
-n_parallel=6
+nj=8
+n_parallel=8
 for dset in "${simple_medium_sets[@]}"; do
     process_set "$dset"
 done
 
-nj=4
-n_parallel=4
+nj=8
+n_parallel=8
 for dset in "${maersk_medium_sets[@]}"; do
     process_set "$dset" 
 done

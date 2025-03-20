@@ -20,7 +20,7 @@ presets_root="${code_root}/presets"
 "$script_dir"/provide_configs.py --datadir "${datasets_root}" \
   --config-base "${system_root}/src/conf/example-config.json"
 
-nj=6
+nj=8
 
 build_debug="$experiment_root/build_debug"
 build_folder="${build_debug}"
