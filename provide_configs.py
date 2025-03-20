@@ -144,7 +144,7 @@ def configure_for_debug(config_copy: Dict[str, Any]) -> None:
     config_copy["logging_config"]["path_to_config"] = "log4cpp.properties.debug"
     launch_config: Dict[str, Any] = config_copy["launch_config"]
     launch_config["launch_mode"] = "debug"
-    launch_config["market_dataset_limit"] = 1
+    launch_config["market_dataset_limit"] = 3
 
     strategy_config: Dict[str, Any] = config_copy["strategy_config"]
     spot_strategy: Dict[str, Any] = strategy_config["spot_strategy_config"]
