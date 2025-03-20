@@ -58,7 +58,7 @@ function process_set_directly {
         mkdir -p "$logdir_root/$set_name"/{dumpfolder,gm,eval_story}
 
         "$script_dir"/limit_market.py --src-json "$logdir_root/$set_name/algo_config.json" \
-            --dst-json "$logdir_root/$set_name/algo_config.json" --limit-market 1
+            --dst-json "$logdir_root/$set_name/algo_config.json" --limit-market 3
 
         "$build_debug"/debug "$logdir_root/$set_name/algo_config.json"
 
