@@ -73,10 +73,16 @@ function process_set_directly {
 }
 
 source "$presets_root"/data_lists.sh
-declare simple_small_sets
 
+declare simple_small_sets
 for dset in "${simple_small_sets[@]}"; do
     process_set_directly "$dset"
 done
+
+declare shock_simple_sets
+for dset in "${shock_simple_sets[@]}"; do
+    process_set_directly "$dset"
+done
+
 
 set +uexo

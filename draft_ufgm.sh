@@ -75,6 +75,11 @@ for dset in "${simple_medium_sets[@]}"; do
     process_set_directly "$dset"
 done
 
+declare shock_simple_sets
+for dset in "${shock_simple_sets[@]}"; do
+    process_set_directly "$dset" 
+done
+
 declare artificial_small_sets
 for dset in "${artificial_small_sets[@]}"; do
     process_set_directly "$dset" 

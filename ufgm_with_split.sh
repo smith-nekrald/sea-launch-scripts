@@ -73,25 +73,14 @@ declare simple_small_sets
 declare simple_medium_sets
 declare artificial_small_sets
 declare artificial_medium_sets
+declare shock_simple_sets
+declare shock_artificial_sets
 
+# Simple Group
 nj=8
 n_parallel=8
 for dset in "${simple_small_sets[@]}"; do
     process_set "$dset"
-done
-
-
-nj=8
-n_parallel=8
-for dset in "${maersk_small_sets[@]}"; do
-    process_set "$dset" 
-done
-
-
-nj=8
-n_parallel=8
-for dset in "${artificial_small_sets[@]}"; do
-    process_set "$dset" 
 done
 
 nj=8
@@ -102,10 +91,37 @@ done
 
 nj=8
 n_parallel=8
+for dset in "${shock_simple_sets[@]}"; do
+    process_set "$dset"
+done
+
+# Artificial Group
+nj=8
+n_parallel=8
+for dset in "${artificial_small_sets[@]}"; do
+    process_set "$dset" 
+done
+
+nj=8
+n_parallel=8
+for dset in "${shock_artificial_sets[@]}"; do
+    process_set "$dset" 
+done
+
+# Maersk Group
+nj=8
+n_parallel=8
+for dset in "${maersk_small_sets[@]}"; do
+    process_set "$dset" 
+done
+
+nj=8
+n_parallel=8
 for dset in "${maersk_medium_sets[@]}"; do
     process_set "$dset" 
 done
 
+# Large RAM Group
 nj=1
 n_parallel=1
 if [[ "${large_ram}" -eq 1 ]]; then
